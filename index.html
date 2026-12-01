@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirPass Flight Booking</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span class="cloud" style="top:14%;animation-duration:38s"></span>
+  <span class="cloud" style="top:52%;animation-duration:55s;animation-delay:-30s"></span>
+  <span class="cloud" style="top:30%;animation-duration:47s;animation-delay:-12s;scale:.65"></span>
+  <div class="wrap">
+    <h1>AirPass</h1>
+    <p>Smart flight ticket booking for Pakistan routes. Pick your cities, choose a flight and seat, and get your boarding pass.</p>
+    <p id="clock"></p>
+    <svg id="route" viewBox="0 0 1000 130" aria-hidden="true">
+      <path id="arc" d="M10 115 Q500 -55 990 115" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 12" stroke-linecap="round"/>
+      <circle cx="10" cy="115" r="8" fill="#ffc233"/><circle cx="990" cy="115" r="8" fill="#ffc233"/>
+      <g><path d="M30 0L8 -5L-6 -28L-14 -28L-8 -5L-22 -4L-28 -13L-33 -13L-29 0L-33 13L-28 13L-22 4L-8 5L-14 28L-6 28L8 5Z" fill="#fff"/>
+        <animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#arc"/></animateMotion></g>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="flights">
+    <h2>Find flights</h2>
+    <p class="sub">Choose your route. The fare rises by 15% once 70% of a flight's seats are booked. You see 2 departed and 2 open flights, and the list moves forward every 2 hours.</p>
+    <div class="pickers">
+      <div><label for="from">From</label><select id="from"></select></div>
+      <div><label for="to">To</label><select id="to"></select></div>
+    </div>
+    <p class="error" id="routeerror" role="alert"></p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="booking">
+    <h2>Seat map and booking</h2>
+    <p class="sub" id="chosen"></p>
+    <div class="two" id="bookarea">
+      <div class="panel">
+        <div class="plane"><div class="seats" id="seats"></div></div>
+        <div class="legend">
+          <span style="--c:var(--mint)">Available</span><span style="--c:var(--sun)">Selected</span><span style="--c:var(--muted)">Booked</span>
+        </div>
+      </div>
+      <form class="panel" id="form" novalidate>
+        <label for="pname">Passenger name</label>
+        <input id="pname" maxlength="30" placeholder="e.g. Ali Khan" autocomplete="off">
+        <label for="pid">CNIC number</label>
+        <input id="pid" maxlength="30" placeholder="Sample only: 00000-0000000-0" autocomplete="off">
+        <label for="kg">Luggage weight in kg (0 to 100)</label>
+        <input id="kg" type="number" min="0" max="100" step="0.1" value="20">
+        <div class="bill" id="bill"></div>
+        <p class="error" id="error" role="alert"></p>
+        <button type="submit">Confirm booking</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="luggage">
+    <h2>Luggage fine calculator</h2>
+    <p class="sub">20 kg is free. Each extra kg costs PKR 500.</p>
+    <div class="panel lug">
+      <div><div class="bag" id="bag"></div></div>
+      <div>
+        <label for="slider">Drag to set the weight</label>
+        <input id="slider" type="range" min="0" max="50" step="0.5" value="18">
+        <div class="fine" id="fine" aria-live="polite"></div>
+        <div id="finenote"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="records">
+    <h2>Saved booking records</h2>
+    <p class="sub">Records are saved in this browser only.</p>
+    <div class="panel">
+      <div class="scroll" id="table"></div>
+      <div class="demo" style="justify-content:flex-start;margin-top:14px">
+        <button id="reset">Delete all records</button>
+      </div>
+    </div>
+  </section>
+  <footer>AirPass is a student semester project. Flights and fares are samples and no real ticket is issued.</footer>
+</main>
+
+<div id="overlay" hidden role="dialog" aria-modal="true" aria-label="Boarding pass">
+  <div class="passbox"><div id="pass"></div><button class="sun" id="close">Done</button></div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
