@@ -1,4 +1,6 @@
-// AirPass website logic. Same rules as the C++ program (CPP/main.cpp).
+// AirPass website logic.
+// The website has 4 fixed flights every day. When a flight time has passed today,
+// the same flight moves to tomorrow (shown in red) and can be booked for tomorrow.
 const CITIES = ["Karachi","Lahore","Islamabad","Rawalpindi","Multan","Faisalabad","Peshawar","Quetta","Sialkot","Bahawalpur"];
 const DISTANCE = [
   [0,1030,1150,1150,730,950,1100,590,1100,700],
@@ -12,8 +14,8 @@ const DISTANCE = [
   [1100,100,190,190,390,180,320,760,0,470],
   [700,380,530,530,90,270,550,500,470,0]
 ];
-const TIMES = [60,180,300,420,540,660,780,900,1020,1140,1260,1380];  // every 2 hours, minutes after 12 AM
-const TIME_CHARGE = [-500,-500,0,500,1500,1000,500,0,1000,2000,1500,500];
+const TIMES = [480, 660, 900, 1020];          // 08:00 AM, 11:00 AM, 03:00 PM, 05:00 PM (minutes after 12 AM)
+const TIME_CHARGE = [1500, 1000, 0, 1000];    // extra amount for each flight time
 const SEATS = 20;
 let bookings = [];
 
@@ -40,22 +42,20 @@ let records = [];
 let slot = -1, date = 0, picked = -1;     // selected flight and seat
 const $ = id => document.getElementById(id);
 
-try { records = JSON.parse(localStorage.getItem("airpass-pk2")) || []; } catch (e) {}
-const save = () => { try { localStorage.setItem("airpass-pk2", JSON.stringify(records)); return true; } catch (e) { return false; } };
+try { records = JSON.parse(localStorage.getItem("airpass-pk3")) || []; } catch (e) {}
+const save = () => { try { localStorage.setItem("airpass-pk3", JSON.stringify(records)); return true; } catch (e) { return false; } };
 
 const dateNumber = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 function now() {                           // date and time from this computer
   const d = new Date();
   return { date: dateNumber(d), minutes: d.getHours() * 60 + d.getMinutes() };
 }
-function shownFlights() {                  // 2 departed flights and the next 2
-  const next = Math.floor((now().minutes + 59) / 120);
-  return [-2, -1, 0, 1].map(step => {
-    let n = next + step, day = 0;
-    if (n < 0) { n += 12; day = -1; }
-    else if (n >= 12) { n -= 12; day = 1; }
-    const d = new Date(); d.setDate(d.getDate() + day);
-    return { slot: n, date: dateNumber(d), day: ["Yesterday", "Today", "Tomorrow"][day + 1] };
+function shownFlights() {                  // the 4 daily flights
+  const t = now();
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  return TIMES.map((minutes, n) => {
+    const passed = t.minutes > minutes;    // today's time has passed, so it moves to tomorrow
+    return { slot: n, date: passed ? dateNumber(tomorrow) : t.date, day: passed ? "Tomorrow" : "Today", later: passed };
   });
 }
 const time = m => {
@@ -86,12 +86,11 @@ function drawBoard(animate) {
     problem === 2 ? "Islamabad and Rawalpindi share one airport. Choose another city." : "";
   const cards = [];
   (routeOk() ? shownFlights() : []).forEach((f, i) => {
-    const gone = rules.hasDeparted(f.slot, f.date, t);
     const used = rules.countBooked(from(), to(), f.slot, f.date), total = SEATS;
     const hot = rules.isSurge(from(), to(), f.slot, f.date), full = used === total;
-    const card = el("button", "flight");
+    const card = el("button", f.later ? "flight later" : "flight");
     card.type = "button"; card.dataset.no = i;
-    card.disabled = gone || full;
+    card.disabled = full;
     card.setAttribute("aria-pressed", f.slot === slot && f.date === date);
     card.style.animation = animate ? "" : "none";
     card.style.animationDelay = i * 0.09 + "s";
@@ -109,13 +108,14 @@ function drawBoard(animate) {
     strip.append(flap(codes[from()]), el("i"), flap(codes[to()]));
     const info = el("span", "info"), top = el("span", "row"), mid = el("span", "row");
     top.append(el("strong", "", "AP" + from() + to() + "-" + (f.slot + 1) + " · " + f.day),
-      el("span", "tag" + (gone ? " gone" : hot || full ? " hot" : ""),
-         gone ? "Departed" : full ? "Full" : hot ? "Surge +15%" : "Available"));
+      el("span", "tag" + (full ? " hot" : f.later ? " later" : hot ? " hot" : ""),
+         full ? "Full" : f.later ? "Tomorrow" : hot ? "Surge +15%" : "Available"));
     mid.append(el("span", "", time(TIMES[f.slot]) + " to " + time(rules.getArrivalTime(from(), to(), f.slot))),
                el("span", "price", money(rules.getCurrentFare(from(), to(), f.slot, f.date))));
     const meter = el("span", hot ? "meter hot" : "meter"), bar = el("span");
     bar.style.width = used / total * 100 + "%"; meter.append(bar, el("em"));
-    info.append(top, mid, meter, el("small", "", (total - used) + " of " + total + " seats free"));
+    info.append(top, mid, meter, el("small", "", (total - used) + " of " + total + " seats free" + (hot ? " · Surge +15%" : "")));
+    if (f.later) info.append(el("small", "note", "Not available now. Available tomorrow at " + time(TIMES[f.slot]) + "."));
     card.append(strip, info);
     card.onclick = () => { slot = f.slot; date = f.date; picked = -1; $("error").textContent = ""; refresh(); drawSeats(true); $("booking").scrollIntoView(); };
     cards.push(card);
@@ -173,17 +173,18 @@ function drawRecords() {
 }
 
 function refresh(animate) {
-  // keep the chosen flight if it is still open, otherwise pick the first open one
-  const open = routeOk() ? shownFlights().filter(f => !rules.hasDeparted(f.slot, f.date, now()) &&
-    rules.countBooked(from(), to(), f.slot, f.date) < SEATS) : [];
+  // keep the chosen flight if it is still on the board, otherwise pick the next flight
+  const open = routeOk() ? shownFlights().filter(f => rules.countBooked(from(), to(), f.slot, f.date) < SEATS) : [];
   if (!open.some(f => f.slot === slot && f.date === date)) {
-    slot = open.length ? open[0].slot : -1;
-    date = open.length ? open[0].date : 0;
+    const first = open.find(f => !f.later) || open[0];     // prefer a flight that is still today
+    slot = first ? first.slot : -1;
+    date = first ? first.date : 0;
     picked = -1;
   }
   $("bookarea").hidden = slot < 0;
   $("chosen").textContent = slot < 0 ? "Choose a valid route to see seats." :
-    cityName(from()) + " to " + cityName(to()) + ", departs " + time(TIMES[slot]) + " on " + dateText(date) + ". You can pick the other open flight above.";
+    cityName(from()) + " to " + cityName(to()) + ", departs " + time(TIMES[slot]) + " on " + dateText(date) +
+    (date === now().date ? " (today)" : " (tomorrow)") + ". Click another flight above to change it.";
   drawBoard(animate); drawBill(); drawRecords();
 }
 
@@ -200,7 +201,7 @@ function showPass(r, celebrate) {
   pass.append(el("h3", "", "AirPass Boarding Pass"), main, stub);
   $("pass").replaceChildren(pass); $("overlay").hidden = false; $("close").focus();
   if (celebrate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const colors = ["#ffc233","#ff5d52","#0fae8c","#63c7f5","#ffffff"];
+    const colors = ["#F2B632","#D64545","#2FBF71","#0B6B3F","#ffffff"];
     for (let i = 0; i < 90; i++) {
       const p = el("span", "confetti");
       p.style.left = Math.random() * 100 + "vw"; p.style.background = colors[i % 5];
@@ -243,7 +244,7 @@ function start() {
     if (!error) {
       const fare = rules.getCurrentFare(from(), to(), slot, date), fine = rules.getLuggageFine(kg);
       const result = rules.bookSeat(from(), to(), slot, date, picked, t);
-      if (result === 2) error = "This flight has already departed.";
+      if (result === 2) error = "This flight has just left. It now shows for tomorrow, so pick a seat again.";
       else if (result === 3) error = "That seat is already booked.";
       else if (result !== 0) error = "Check your details and try again.";
       else record = { id: records.reduce((m, r) => Math.max(m, r.id), 1000) + 1,
@@ -274,7 +275,7 @@ function start() {
   document.addEventListener("keydown", e => { if (e.key === "Escape") $("overlay").hidden = true; });
 
   refresh(true); drawSeats(true); drawLuggage();
-  // every 15 seconds, check whether a flight has departed
+  // every 15 seconds, check whether a flight time has passed
   setInterval(() => { refresh(); drawSeats(false); }, 15000);
 }
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("route").pauseAnimations();
