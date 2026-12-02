@@ -18,7 +18,7 @@
     <p id="clock"></p>
     <svg id="route" viewBox="0 0 1000 130" aria-hidden="true">
       <path id="arc" d="M10 115 Q500 -55 990 115" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 12" stroke-linecap="round"/>
-      <circle cx="10" cy="115" r="8" fill="#ffc233"/><circle cx="990" cy="115" r="8" fill="#ffc233"/>
+      <circle cx="10" cy="115" r="8" fill="#F2B632"/><circle cx="990" cy="115" r="8" fill="#F2B632"/>
       <g><path d="M30 0L8 -5L-6 -28L-14 -28L-8 -5L-22 -4L-28 -13L-33 -13L-29 0L-33 13L-28 13L-22 4L-8 5L-14 28L-6 28L8 5Z" fill="#fff"/>
         <animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#arc"/></animateMotion></g>
     </svg>
@@ -28,7 +28,7 @@
 <main class="wrap">
   <section id="flights">
     <h2>Find flights</h2>
-    <p class="sub">Choose your route. The fare rises by 15% once 70% of a flight's seats are booked. You see 2 departed and 2 open flights, and the list moves forward every 2 hours.</p>
+    <p class="sub">Choose your route. Every route has 4 flights a day. When a flight time has passed, that flight moves to tomorrow (shown in red) and you can book it for tomorrow. The fare rises by 15% once 70% of a flight's seats are booked.</p>
     <div class="pickers">
       <div><label for="from">From</label><select id="from"></select></div>
       <div><label for="to">To</label><select id="to"></select></div>
@@ -68,7 +68,7 @@
       <div><div class="bag" id="bag"></div></div>
       <div>
         <label for="slider">Drag to set the weight</label>
-        <input id="slider" type="range" min="0" max="50" step="0.5" value="18">
+        <input id="slider" type="range" min="0" max="50" step="0.5" value="20">
         <div class="fine" id="fine" aria-live="polite"></div>
         <div id="finenote"></div>
       </div>
