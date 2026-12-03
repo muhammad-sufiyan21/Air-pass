@@ -1,5 +1,5 @@
 // AirPass website logic.
-// The website has 4 fixed flights every day. When a flight time has passed today,
+// The website has 4 fixed flights every day (08:00 AM, 12:30 PM, 06:00 PM, 11:30 PM). When a flight time has passed today,
 // the same flight moves to tomorrow (shown in red) and can be booked for tomorrow.
 const CITIES = ["Karachi","Lahore","Islamabad","Rawalpindi","Multan","Faisalabad","Peshawar","Quetta","Sialkot","Bahawalpur"];
 const DISTANCE = [
@@ -14,8 +14,10 @@ const DISTANCE = [
   [1100,100,190,190,390,180,320,760,0,470],
   [700,380,530,530,90,270,550,500,470,0]
 ];
-const TIMES = [480, 660, 900, 1020];          // 08:00 AM, 11:00 AM, 03:00 PM, 05:00 PM (minutes after 12 AM)
-const TIME_CHARGE = [1500, 1000, 0, 1000];    // extra amount for each flight time
+const TIMES = [480, 750, 1080, 1410];         // 08:00 AM, 12:30 PM, 06:00 PM, 11:30 PM (minutes after 12 AM)
+const TIME_CHARGE = [1500, 500, 0, -500];     // extra amount (or discount) for each flight time
+const FREE_KG = 20, FINE_PER_KG = 250;        // luggage rule
+const CANCEL_FEE = 10;                        // percent kept by the airline when a booking is cancelled
 const SEATS = 20;
 let bookings = [];
 
@@ -29,7 +31,12 @@ const rules = {
   isSurge: (f, t, s, date) => rules.countBooked(f, t, s, date) * 100 >= SEATS * 70,
   getBaseFare: (f, t, s) => 6000 + DISTANCE[f][t] * 10 + TIME_CHARGE[s],
   getCurrentFare: (f, t, s, date) => rules.getBaseFare(f, t, s) * (rules.isSurge(f, t, s, date) ? 115 : 100) / 100,
-  getLuggageFine: kg => kg > 20 ? (kg - 20) * 500 : 0,
+  getLuggageFine: kg => kg > FREE_KG ? (kg - FREE_KG) * FINE_PER_KG : 0,
+  getRefund: total => Math.round(total * (100 - CANCEL_FEE) / 100),   // cancelling keeps 10%
+  cancelSeat: (from, to, slot, date, seat) => {
+    const i = bookings.findIndex(b => b.from === from && b.to === to && b.slot === slot && b.date === date && b.seat === seat);
+    if (i >= 0) bookings.splice(i, 1);
+  },
   bookSeat: (from, to, slot, date, seat, t) => {
     if (rules.hasDeparted(slot, date, t)) return 2;
     if (rules.isSeatBooked(from, to, slot, date, seat)) return 3;
@@ -42,8 +49,8 @@ let records = [];
 let slot = -1, date = 0, picked = -1;     // selected flight and seat
 const $ = id => document.getElementById(id);
 
-try { records = JSON.parse(localStorage.getItem("airpass-pk3")) || []; } catch (e) {}
-const save = () => { try { localStorage.setItem("airpass-pk3", JSON.stringify(records)); return true; } catch (e) { return false; } };
+try { records = JSON.parse(localStorage.getItem("airpass-pk4")) || []; } catch (e) {}
+const save = () => { try { localStorage.setItem("airpass-pk4", JSON.stringify(records)); return true; } catch (e) { return false; } };
 
 const dateNumber = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 function now() {                           // date and time from this computer
@@ -57,6 +64,13 @@ function shownFlights() {                  // the 4 daily flights
     const passed = t.minutes > minutes;    // today's time has passed, so it moves to tomorrow
     return { slot: n, date: passed ? dateNumber(tomorrow) : t.date, day: passed ? "Tomorrow" : "Today", later: passed };
   });
+}
+function tickClock() {                     // digital clock, runs every second
+  const d = new Date(), h = d.getHours();
+  const two = n => String(n).padStart(2, "0");
+  $("ch").textContent = two(h % 12 || 12); $("cm").textContent = two(d.getMinutes()); $("cs").textContent = two(d.getSeconds());
+  $("cap").textContent = h < 12 ? "AM" : "PM";
+  $("cdate").textContent = d.toLocaleDateString("en-GB", {weekday: "long", day: "2-digit", month: "long", year: "numeric"});
 }
 const time = m => {
   const h = Math.floor(m / 60) % 24;
@@ -80,7 +94,6 @@ function el(tag, cls, text) {
 // ---------- Flights ----------
 function drawBoard(animate) {
   const t = now();
-  $("clock").textContent = "Today " + dateText(t.date) + " · " + time(t.minutes);
   const problem = rules.checkRoute(from(), to());
   $("routeerror").textContent = problem === 1 ? "Choose two different cities." :
     problem === 2 ? "Islamabad and Rawalpindi share one airport. Choose another city." : "";
@@ -159,17 +172,58 @@ function drawBill() {
 
 function drawRecords() {
   if (!records.length) { $("table").replaceChildren(el("p", "", "No bookings yet. Book a seat and it will appear here.")); return; }
-  const table = el("table"), head = el("tr");
-  ["ID","Date","Route","Time","Seat","Passenger","Total",""].forEach(h => head.append(el("th", "", h)));
+  const table = el("table"), head = el("tr"), t = now();
+  ["ID","Date","Route","Time","Seat","Passenger","Total","Status",""].forEach(h => head.append(el("th", "", h)));
   table.append(head);
   records.forEach(r => {
-    const tr = el("tr");
+    const tr = el("tr"), cancelled = r.status === "cancelled";
+    if (cancelled) tr.className = "cancelled";
     [r.id, dateText(r.date), codes[r.from] + " to " + codes[r.to], time(rules.getDepartureTime(r.slot)), seatName(r.seat), r.name, money(r.total)]
       .forEach(v => tr.append(el("td", "", v)));
-    const b = el("button", "alt", "View pass"); b.onclick = () => showPass(r, false);
-    const td = el("td"); td.append(b); tr.append(td); table.append(tr);
+    tr.append(el("td", cancelled ? "st bad" : "st ok", cancelled ? "Cancelled · Refund " + money(r.refund) : "Confirmed"));
+    const td = el("td", "acts");
+    const view = el("button", "alt", "View pass"); view.onclick = () => showPass(r, false); td.append(view);
+    if (!cancelled && !rules.hasDeparted(r.slot, r.date, t)) {
+      const c = el("button", "danger", "Cancel"); c.onclick = () => askCancel(r); td.append(c);
+    }
+    tr.append(td); table.append(tr);
   });
   $("table").replaceChildren(table);
+}
+
+// ---------- Cancellation ----------
+function openOverlay(node, showClose) {
+  $("pass").replaceChildren(node); $("close").hidden = !showClose; $("overlay").hidden = false;
+  (showClose ? $("close") : node.querySelector("button")).focus();
+}
+function askCancel(r) {
+  const box = el("div", "pass cancelbox"), main = el("div", "main");
+  const fee = r.total - rules.getRefund(r.total);
+  box.append(el("h3", "", "Cancel this booking?"));
+  main.append(el("p", "", r.name + " · " + codes[r.from] + " to " + codes[r.to] + " · " + dateText(r.date) + " · Seat " + seatName(r.seat)),
+    line("Amount paid", money(r.total)),
+    line("Cancellation deduction (" + CANCEL_FEE + "%)", "- " + money(fee), "bad"),
+    line("Your refund", money(rules.getRefund(r.total)), "total"));
+  const acts = el("div", "demo"), keep = el("button", "alt", "Keep booking"), go = el("button", "danger", "Yes, cancel booking");
+  keep.onclick = () => $("overlay").hidden = true;
+  go.onclick = () => doCancel(r);
+  acts.append(keep, go); main.append(acts);
+  box.append(main);
+  openOverlay(box, false);
+}
+function doCancel(r) {
+  if (r.status === "cancelled" || rules.hasDeparted(r.slot, r.date, now())) { $("overlay").hidden = true; refresh(); return; }
+  r.status = "cancelled"; r.refund = rules.getRefund(r.total);
+  rules.cancelSeat(r.from, r.to, r.slot, r.date, r.seat);      // the seat becomes free again
+  save();
+  if (r.slot === slot && r.date === date && r.from === from() && r.to === to()) picked = -1;
+  refresh(); drawSeats(false);
+  const box = el("div", "pass cancelbox"), main = el("div", "main");
+  box.append(el("h3", "", "Booking cancelled"));
+  main.append(el("p", "", "Booking " + r.id + " is cancelled and seat " + seatName(r.seat) + " is free again."),
+    line("Refund to you", money(r.refund), "total"));
+  box.append(main);
+  openOverlay(box, true);
 }
 
 function refresh(animate) {
@@ -190,6 +244,7 @@ function refresh(animate) {
 
 // ---------- Boarding pass ----------
 function showPass(r, celebrate) {
+  const cancelled = r.status === "cancelled";
   const pass = el("div", "pass"), main = el("div", "main"), stub = el("div", "stub"), fields = el("div", "fields");
   [["Passenger", r.name], ["CNIC", r.pid], ["Booking ID", r.id], ["Flight", "AP" + r.from + r.to + "-" + (r.slot + 1)],
    ["Date", dateText(r.date)], ["Departure", time(TIMES[r.slot])],
@@ -197,9 +252,12 @@ function showPass(r, celebrate) {
     .forEach(([k, v]) => { const d = el("div"); d.append(el("small", "", k), document.createTextNode(v)); fields.append(d); });
   main.append(el("div", "big", codes[r.from] + " ✈ " + codes[r.to]), el("div", "", cityName(r.from) + " to " + cityName(r.to)), fields);
   stub.append(el("small", "", "Seat"), el("div", "big", seatName(r.seat)), el("small", "", "Total bill"),
-              el("strong", "", money(r.total)), el("div", "bars"), el("div", "stamp", "CONFIRMED"));
-  pass.append(el("h3", "", "AirPass Boarding Pass"), main, stub);
-  $("pass").replaceChildren(pass); $("overlay").hidden = false; $("close").focus();
+              el("strong", "", money(r.total)), el("div", "bars"), el("div", cancelled ? "stamp bad" : "stamp", cancelled ? "CANCELLED" : "CONFIRMED"));
+  const head = el("h3");
+  head.innerHTML = '<svg class="logo" width="30" height="30" aria-hidden="true"><use href="#logo"/></svg>';
+  head.append("AirPass Boarding Pass");
+  pass.append(head, main, stub);
+  openOverlay(pass, true);
   if (celebrate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const colors = ["#F2B632","#D64545","#2FBF71","#0B6B3F","#ffffff"];
     for (let i = 0; i < 90; i++) {
@@ -213,17 +271,17 @@ function showPass(r, celebrate) {
 }
 
 function drawLuggage() {
-  const kg = Number($("slider").value), fine = rules.getLuggageFine(kg);
+  const kg = Math.max(0, Math.min(100, Number($("kg").value) || 0)), fine = rules.getLuggageFine(kg);
   $("bag").textContent = kg + " kg";
   $("bag").classList.toggle("heavy", fine > 0);
   $("bag").style.scale = 0.8 + kg / 150;
   $("fine").textContent = money(fine);
-  $("finenote").textContent = fine > 0 ? (kg - 20) + " kg over the free limit" : "Within the free limit. No fine.";
+  $("finenote").textContent = fine > 0 ? (kg - FREE_KG) + " kg over the free limit" : "Within the free limit. No fine.";
 }
 
 // ---------- Start: connect the buttons ----------
 function start() {
-  records.forEach(r => bookings.push({from: r.from, to: r.to, slot: r.slot, date: r.date, seat: r.seat}));
+  records.filter(r => r.status !== "cancelled").forEach(r => bookings.push({from: r.from, to: r.to, slot: r.slot, date: r.date, seat: r.seat}));
 
   for (const id of ["from", "to"]) {
     for (let i = 0; i < CITIES.length; i++) $(id).append(new Option(cityName(i), i));
@@ -269,12 +327,12 @@ function start() {
     armed = false; $("reset").textContent = "Delete all records";
     records = []; save(); rules.clearBookings(); picked = -1; refresh(); drawSeats(false);
   };
-  $("slider").oninput = drawLuggage;
-  $("kg").oninput = drawBill;
+  $("slider").oninput = () => { $("kg").value = $("slider").value; drawLuggage(); drawBill(); };   // calculator fills the booking form
+  $("kg").oninput = () => { $("slider").value = Math.min(50, Number($("kg").value) || 0); drawLuggage(); drawBill(); };
   $("close").onclick = () => $("overlay").hidden = true;
   document.addEventListener("keydown", e => { if (e.key === "Escape") $("overlay").hidden = true; });
 
-  refresh(true); drawSeats(true); drawLuggage();
+  refresh(true); drawSeats(true); drawLuggage(); tickClock(); setInterval(tickClock, 1000);
   // every 15 seconds, check whether a flight time has passed
   setInterval(() => { refresh(); drawSeats(false); }, 15000);
 }
