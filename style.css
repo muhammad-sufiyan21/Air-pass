@@ -1,23 +1,15 @@
 /* Layout: animated sky hero, then Flights -> Seats + Bill -> Luggage -> Records, one column on phones */
 :root{
-  --bg:#f3f9f5; --card:#ffffff; --ink:#0a1f13; --muted:#4b6455; --line:#cde2d3;
+  --bg:#f8f6ef; --card:#ffffff; --ink:#0a1f13; --muted:#4b6455; --line:#dadfd0;
   --sky1:#1677e8; --sky2:#63c7f5; --sun:#f2b632; --coral:#c9372c; --mint:#0b7a3e;
   --green:#01411c; --greenhi:#0b6b3f; --redsoft:#fdeceb; --redink:#b3261e;
-  --board:#01411c; --boardink:#f2b632; --soft:#e2f1e8; --on:#ffffff; --onsun:#2b1d00;
+  --board:#01411c; --boardink:#f2b632; --soft:#eaf0e4; --on:#ffffff; --onsun:#2b1d00;
   --display:"Bricolage Grotesque",system-ui,sans-serif;
   --body:Inter,system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --digital:Orbitron,"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#06130b; --card:#0c2415; --ink:#eaf5ee; --muted:#9db9a8; --line:#1e4229;
-  --sky1:#0a2f6b; --sky2:#1d6fae; --board:#02210e; --soft:#12301e;
-  --green:#12843f; --greenhi:#18a050; --mint:#12843f; --coral:#ff7b72;
-  --redsoft:#3a1515; --redink:#ff8f87; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#06130b; --card:#0c2415; --ink:#eaf5ee; --muted:#9db9a8; --line:#1e4229;
-  --sky1:#0a2f6b; --sky2:#1d6fae; --board:#02210e; --soft:#12301e;
-  --green:#12843f; --greenhi:#18a050; --mint:#12843f; --coral:#ff7b72;
-  --redsoft:#3a1515; --redink:#ff8f87; color-scheme:dark}
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -34,9 +26,10 @@ button.sun{background:var(--sun);color:var(--onsun)}
 
 /* ---------- hero sky ---------- */
 header{position:relative;overflow:hidden;background:linear-gradient(170deg,var(--sky1),var(--sky2));color:var(--on);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
-header .wrap{position:relative;z-index:2;padding-block:44px 26px}
-header h1{font-size:clamp(3rem,11vw,6rem);font-weight:800;letter-spacing:-.03em}
-header p{max-width:46ch;margin:8px 0 20px;font-size:1.05rem}
+header .wrap{position:relative;z-index:2;padding-block:22px 70px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(248,246,239,0) 0%,rgba(248,246,239,.55) 55%,var(--bg) 100%)}
+header h1{font-size:clamp(2.6rem,9vw,5rem);font-weight:800;letter-spacing:-.03em;margin-top:26px}
+header p.lead{max-width:48ch;margin:12px 0 18px;font-size:1.15rem}
 nav{display:flex;gap:10px;flex-wrap:wrap}
 .cloud{position:absolute;width:150px;height:44px;border-radius:50px;background:#fff;opacity:.28;animation:drift linear infinite}
 .cloud::before{content:"";position:absolute;width:70px;height:70px;border-radius:50%;background:inherit;left:34px;top:-30px}
@@ -141,7 +134,6 @@ footer{padding-block:34px;color:var(--muted);text-align:center}
 select{width:100%;font:inherit;padding:11px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:12px}
 .flight:disabled{opacity:.55;filter:grayscale(.8)}
 .tag.gone{background:var(--muted);color:var(--bg)}
-#clock{font:700 15px var(--mono)}
 body{margin:0}
 [hidden]{display:none!important}
 
@@ -158,3 +150,33 @@ small.note{display:block;margin-top:8px;color:var(--redink);font-weight:700}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag.hot{color:#2a0a08}}
 button.sun{background:var(--sun);color:var(--onsun)}
 .seat.picked{background:var(--sun);color:var(--onsun)}
+
+/* ---------- logo and brand ---------- */
+.brand{display:flex;align-items:center;gap:12px}
+.brand .logo{filter:drop-shadow(0 4px 10px rgba(0,0,0,.28));flex:none}
+.brand b{display:block;font:800 1.6rem/1 var(--display);letter-spacing:-.01em}
+.brand small{display:block;color:rgba(255,255,255,.9);margin-top:3px;font-weight:500}
+.pass h3{display:flex;align-items:center;gap:10px}
+
+/* ---------- digital clock ---------- */
+.clock{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:12px 18px;border-radius:16px;background:linear-gradient(180deg,#02210e,#01411c);border:1px solid rgba(242,182,50,.45);box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 0 22px rgba(0,0,0,.35)}
+.clock .digits{display:inline-flex;align-items:center;font:700 clamp(1.7rem,6vw,2.5rem) var(--digital);color:#ffd45c;text-shadow:0 0 12px rgba(255,212,92,.55);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.clock .digits i{font-style:normal;margin:0 .12em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
+.clock .ampm{font:700 .95rem var(--digital);color:#0a1f13;background:#ffd45c;border-radius:6px;padding:3px 8px}
+.clock .cdate{flex-basis:100%;font:500 .85rem var(--body);color:#d6efdd;letter-spacing:.04em}
+
+/* ---------- cancellation ---------- */
+button.danger{background:var(--coral);color:#fff}
+.cancelbox{grid-template-columns:minmax(0,1fr);text-align:left}
+.cancelbox .demo{justify-content:flex-start;margin-top:14px}
+.row.bad{color:var(--redink)}
+.stamp.bad{border-color:var(--coral);color:var(--coral)}
+tr.cancelled td{color:var(--muted)}
+tr.cancelled td:not(.st):not(.acts){text-decoration:line-through}
+td.st{font-weight:700}
+td.st.ok{color:var(--mint)}
+td.st.bad{color:var(--redink)}
+td.acts{display:flex;gap:8px;border-bottom:0}
+.board{margin-bottom:8px}
+.cancelbox .row{padding:5px 0}
