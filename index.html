@@ -4,18 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AirPass Flight Booking</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@500;700&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2301411C' stroke='%23F2B632' stroke-width='3'/%3E%3Cpath d='M40 14A19 19 0 1 0 40 50A15 15 0 1 1 40 14Z' fill='%23fff'/%3E%3Cpath d='M20 38L50 22L38 46L33 37Z' fill='%23F2B632'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;700&family=IBM+Plex+Mono:wght@500;700&family=Orbitron:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <circle cx="32" cy="32" r="30" fill="#01411C" stroke="#F2B632" stroke-width="3"/>
+    <path d="M40 14A19 19 0 1 0 40 50A15 15 0 1 1 40 14Z" fill="#fff"/>
+    <path d="M20 38L50 22L38 46L33 37Z" fill="#F2B632"/>
+    <path d="M33 37L38 46L35 35Z" fill="#c98f12"/>
+  </symbol>
+</svg>
 <header>
   <span class="cloud" style="top:14%;animation-duration:38s"></span>
   <span class="cloud" style="top:52%;animation-duration:55s;animation-delay:-30s"></span>
   <span class="cloud" style="top:30%;animation-duration:47s;animation-delay:-12s;scale:.65"></span>
   <div class="wrap">
-    <h1>AirPass</h1>
-    <p>Smart flight ticket booking for Pakistan routes. Pick your cities, choose a flight and seat, and get your boarding pass.</p>
-    <p id="clock"></p>
+    <div class="brand">
+      <svg class="logo" width="52" height="52" role="img" aria-label="AirPass logo"><use href="#logo"/></svg>
+      <div><b>AirPass</b><small>Fly smart. Fly Pakistan.</small></div>
+    </div>
+    <h1>Save your journey.</h1>
+    <p class="lead">Your next trip is only a few taps away. Pick a city, grab the perfect seat and take off across Pakistan.</p>
+    <div id="clock" class="clock" role="timer" aria-label="Current time">
+      <span class="digits"><b id="ch">00</b><i>:</i><b id="cm">00</b><i>:</i><b id="cs">00</b></span>
+      <span class="ampm" id="cap">AM</span>
+      <span class="cdate" id="cdate"></span>
+    </div>
     <svg id="route" viewBox="0 0 1000 130" aria-hidden="true">
       <path id="arc" d="M10 115 Q500 -55 990 115" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 12" stroke-linecap="round"/>
       <circle cx="10" cy="115" r="8" fill="#F2B632"/><circle cx="990" cy="115" r="8" fill="#F2B632"/>
@@ -27,7 +44,7 @@
 
 <main class="wrap">
   <section id="flights">
-    <h2>Find flights</h2>
+    <h2>1. Find flights</h2>
     <p class="sub">Choose your route. Every route has 4 flights a day. When a flight time has passed, that flight moves to tomorrow (shown in red) and you can book it for tomorrow. The fare rises by 15% once 70% of a flight's seats are booked.</p>
     <div class="pickers">
       <div><label for="from">From</label><select id="from"></select></div>
@@ -37,8 +54,22 @@
     <div class="board" id="board"></div>
   </section>
 
+  <section id="luggage">
+    <h2>2. Check your luggage fine</h2>
+    <p class="sub">20 kg is free. Each extra kg costs PKR 250. Set your weight here first. It fills in your booking form below.</p>
+    <div class="panel lug">
+      <div><div class="bag" id="bag"></div></div>
+      <div>
+        <label for="slider">Drag to set the weight</label>
+        <input id="slider" type="range" min="0" max="50" step="0.5" value="20">
+        <div class="fine" id="fine" aria-live="polite"></div>
+        <div id="finenote"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="booking">
-    <h2>Seat map and booking</h2>
+    <h2>3. Pick a seat and book</h2>
     <p class="sub" id="chosen"></p>
     <div class="two" id="bookarea">
       <div class="panel">
@@ -61,23 +92,9 @@
     </div>
   </section>
 
-  <section id="luggage">
-    <h2>Luggage fine calculator</h2>
-    <p class="sub">20 kg is free. Each extra kg costs PKR 500.</p>
-    <div class="panel lug">
-      <div><div class="bag" id="bag"></div></div>
-      <div>
-        <label for="slider">Drag to set the weight</label>
-        <input id="slider" type="range" min="0" max="50" step="0.5" value="20">
-        <div class="fine" id="fine" aria-live="polite"></div>
-        <div id="finenote"></div>
-      </div>
-    </div>
-  </section>
-
   <section id="records">
-    <h2>Saved booking records</h2>
-    <p class="sub">Records are saved in this browser only.</p>
+    <h2>My bookings</h2>
+    <p class="sub">Records are saved in this browser only. You can cancel a booking before its flight leaves. Cancelling deducts 10% of the amount paid and refunds the rest.</p>
     <div class="panel">
       <div class="scroll" id="table"></div>
       <div class="demo" style="justify-content:flex-start;margin-top:14px">
