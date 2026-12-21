@@ -15,7 +15,7 @@ using namespace std;
 // ---------------- Fixed values ----------------
 const int CITIES = 10;      // total cities
 const int SLOTS = 12;       // one flight every 2 hours (12 in a day)
-const int SHOWN = 4;        // flights shown: 2 departed and 2 available
+const int SHOWN = 4;        
 const int ROWS = 5;         // seat rows
 const int COLS = 4;         // seats in one row (A B C D)
 
